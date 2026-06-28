@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow — Multi-Project Command Center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@600;700;800&display=swap');
+:root{
+  --bg:#0A0F1E;--bg-card:#111827;--bg-card2:#1A2235;--bg-hover:#1F2D45;
+  --border:#1E3A5F;--amber:#F5A623;--amber-dim:rgba(245,166,35,.12);--amber-glow:rgba(245,166,35,.3);
+  --green:#22C55E;--green-dim:rgba(34,197,94,.12);--blue:#3B82F6;--blue-dim:rgba(59,130,246,.12);
+  --red:#EF4444;--red-dim:rgba(239,68,68,.12);--purple:#A855F7;--purple-dim:rgba(168,85,247,.12);
+  --t1:#F0F4FF;--t2:#8B9DC3;--t3:#4A5878;--r:10px;--rl:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--t1);height:100vh;display:flex;overflow:hidden;}
+
+.sb{width:232px;height:100vh;background:var(--bg-card);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+.sb-logo{padding:18px 18px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sb-logo-mark{font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--amber);}
+.sb-logo-sub{font-size:9px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.sb-global{padding:8px 10px 4px;flex-shrink:0;}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:8px;cursor:pointer;transition:all .15s;font-size:13px;color:var(--t2);border:1px solid transparent;margin-bottom:2px;}
+.sb-item:hover{background:var(--bg-hover);color:var(--t1);}
+.sb-item.active{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,166,35,.2);font-weight:500;}
+.sb-section-label{font-size:9px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--t3);padding:8px 10px 4px 22px;flex-shrink:0;}
+.sb-projects{flex:1;overflow-y:auto;padding:4px 10px 6px;}
+.sb-projects::-webkit-scrollbar{width:3px;}
+.sb-projects::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.proj-nav{border-radius:8px;border:1px solid transparent;margin-bottom:3px;overflow:hidden;transition:all .15s;}
+.proj-nav:hover{background:var(--bg-hover);}
+.proj-nav.active{background:var(--amber-dim);border-color:rgba(245,166,35,.2);}
+.proj-nav-top{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;}
+.proj-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.proj-nav-name{font-size:12.5px;font-weight:500;color:var(--t2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.proj-nav.active .proj-nav-name{color:var(--amber);}
+.proj-nav-sub{display:none;flex-direction:column;gap:1px;padding:2px 8px 6px 27px;}
+.proj-nav.active .proj-nav-sub{display:flex;}
+.pns{font-size:12px;color:var(--t3);padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .12s;display:flex;align-items:center;gap:7px;}
+.pns:hover{background:var(--bg-hover);color:var(--t2);}
+.pns.active{color:var(--amber);font-weight:500;}
+.sb-add{margin:4px 10px 6px;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;border:1px dashed var(--border);cursor:pointer;font-size:12px;color:var(--t3);transition:all .15s;flex-shrink:0;}
+.sb-add:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+.sb-foot{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:10px;}
+.sb-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--amber),#E07B00);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;flex-shrink:0;}
+
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0;}
+.topbar{display:flex;align-items:center;gap:14px;padding:13px 26px;border-bottom:1px solid var(--border);background:var(--bg-card);position:sticky;top:0;z-index:10;}
+.topbar-title{font-family:'Sora',sans-serif;font-size:15px;font-weight:700;white-space:nowrap;}
+.topbar-bc{font-size:12px;color:var(--t3);}
+.topbar-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t1);margin-left:auto;}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12.5px;font-weight:500;font-family:'Inter',sans-serif;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--amber);color:#0A0F1E;font-weight:600;}
+.btn-primary:hover{background:#FFBA40;transform:translateY(-1px);}
+.btn-ghost{background:transparent;color:var(--t2);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--bg-hover);color:var(--t1);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-danger:hover{background:var(--red);color:#fff;}
+.btn-sm{padding:4px 10px;font-size:11px;}
+.content{padding:22px 26px;display:flex;flex-direction:column;gap:20px;}
+.view{display:none;flex-direction:column;gap:20px;}
+.view.active{display:flex;}
+
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);padding:18px 22px;}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.card-title{font-size:10.5px;font-weight:600;color:var(--t2);letter-spacing:1.2px;text-transform:uppercase;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+.stat{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;}
+.stat-val{font-family:'Sora',sans-serif;font-size:26px;font-weight:800;line-height:1;margin:6px 0 4px;}
+.stat-lbl{font-size:11.5px;color:var(--t3);}
+.stat-chg{font-size:11px;font-family:'JetBrains Mono',monospace;}
+.chg-up{color:var(--green);}.chg-warn{color:var(--amber);}
+
+.proj-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);padding:18px 20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.proj-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.proj-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.proj-card-name{font-size:13.5px;font-weight:600;line-height:1.3;}
+.status-pill{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap;}
+.s-active{background:var(--green-dim);color:var(--green);}
+.s-planning{background:var(--amber-dim);color:var(--amber);}
+.s-review{background:var(--blue-dim);color:var(--blue);}
+.proj-card-goal{font-size:12px;color:var(--t3);margin-bottom:14px;line-height:1.5;}
+.pb-wrap{background:var(--bg-card2);border-radius:4px;height:5px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:4px;transition:width .6s;}
+.proj-card-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+
+/* TASK */
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);transition:padding .12s;}
+.task-item:last-child{border-bottom:none;padding-bottom:0;}
+.task-item:first-child{padding-top:0;}
+.task-item:hover{padding-left:3px;}
+.chk{width:17px;height:17px;border:2px solid var(--border);border-radius:5px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .2s;cursor:pointer;}
+.chk.done{background:var(--green);border-color:var(--green);}
+.chk.done::after{content:'✓';font-size:10px;color:#fff;font-weight:700;}
+.task-body{flex:1;min-width:0;}
+.task-name{font-size:13px;font-weight:500;line-height:1.4;}
+.task-name.done{text-decoration:line-through;color:var(--t3);}
+.task-meta{display:flex;align-items:center;gap:7px;margin-top:4px;flex-wrap:wrap;}
+.tag{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;font-family:'JetBrains Mono',monospace;}
+.task-time{font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;}
+.task-linked{font-size:10px;color:var(--amber);margin-left:auto;}
+.task-actions{display:flex;gap:4px;flex-shrink:0;}
+.task-btn{background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px;padding:2px 6px;border-radius:4px;transition:all .15s;}
+.task-btn:hover{background:var(--bg-hover);color:var(--t1);}
+
+/* FOCUS ITEM */
+.focus-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.focus-item:last-child{border-bottom:none;}
+.focus-item:first-child{padding-top:0;}
+.proj-tag{font-size:9.5px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap;}
+
+/* STRATEGY */
+.phase-row{padding:14px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;}
+.phase-row:first-child{padding-top:0;}
+.phase-row:last-child{border-bottom:none;padding-bottom:0;}
+.phase-num{width:26px;height:26px;border-radius:50%;background:var(--amber-dim);border:1px solid rgba(245,166,35,.3);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--amber);flex-shrink:0;margin-top:2px;}
+.phase-body{flex:1;}
+.phase-title{font-size:13.5px;font-weight:600;margin-bottom:3px;}
+.phase-desc{font-size:12px;color:var(--t2);line-height:1.5;}
+.phase-chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;}
+.phase-chip{font-size:10.5px;padding:2px 9px;border-radius:20px;background:var(--bg-card2);border:1px solid var(--border);color:var(--t2);}
+.phase-actions{display:flex;gap:6px;flex-shrink:0;}
+
+/* KATEGORI SETTINGS */
+.cat-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);}
+.cat-row:last-child{border-bottom:none;}
+.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.cat-name{font-size:13px;flex:1;}
+
+/* FUNNEL */
+#proj-funnel{display:flex;align-items:center;width:100%;}
+.fn-step{flex:1;min-width:0;}
+.fn-box{width:100%;padding:8px 4px;border-radius:6px;text-align:center;font-size:11px;font-weight:500;border:1px solid var(--border);background:var(--bg-card2);color:var(--t2);}
+.fn-step.done .fn-box{background:var(--green-dim);border-color:rgba(34,197,94,.35);color:var(--green);}
+.fn-step.current .fn-box{background:var(--amber-dim);border-color:rgba(245,166,35,.4);color:var(--amber);font-weight:600;box-shadow:0 0 10px var(--amber-glow);}
+.fn-arrow{width:18px;text-align:center;color:var(--t3);font-size:11px;flex-shrink:0;}
+
+/* WEEKLY */
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.week-nav-label{font-size:13px;font-weight:600;font-family:'JetBrains Mono',monospace;}
+.week-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.day-col{background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.day-hd{padding:8px 10px;background:var(--bg-card2);border-bottom:1px solid var(--border);}
+.day-hd.today{background:var(--amber-dim);}
+.day-name{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--t3);}
+.day-hd.today .day-name{color:var(--amber);}
+.day-date{font-family:'Sora',sans-serif;font-size:17px;font-weight:700;}
+.day-tasks{padding:6px;display:flex;flex-direction:column;gap:4px;}
+.dtc{padding:5px 8px;border-radius:5px;font-size:11px;font-weight:500;border:1px solid transparent;}
+.dtc-done{background:var(--bg-card2);border-color:var(--border);color:var(--t3);text-decoration:line-through;}
+.day-add{font-size:10px;color:var(--t3);padding:4px 6px;cursor:pointer;border-radius:4px;transition:color .15s;}
+.day-add:hover{color:var(--amber);}
+.day-empty{font-size:10.5px;color:var(--t3);padding:4px 8px;font-style:italic;}
+
+/* WEEKLY REPORT */
+.report-section{margin-bottom:16px;}
+.report-section-title{font-size:11px;font-weight:600;color:var(--t2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.report-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.report-item:last-child{border-bottom:none;}
+.report-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.report-reason{font-size:11.5px;color:var(--t3);margin-top:3px;}
+
+
+/* AI CHAT */
+.ai-area{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);display:flex;flex-direction:column;height:520px;}
+.ai-hd{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.ai-pulse{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5);}50%{box-shadow:0 0 0 5px rgba(34,197,94,0);}}
+.ai-title{font-size:13.5px;font-weight:600;}
+.ai-sub{font-size:10.5px;color:var(--t3);margin-left:auto;font-family:'JetBrains Mono',monospace;}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.chat-msgs::-webkit-scrollbar{width:3px;}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.msg{display:flex;gap:9px;max-width:88%;}
+.msg.user{margin-left:auto;flex-direction:row-reverse;}
+.msg-av{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;}
+.msg-av.ai{background:linear-gradient(135deg,#F5A623,#E07B00);color:#000;font-weight:700;}
+.msg-av.user{background:var(--bg-card2);border:1px solid var(--border);color:var(--t2);}
+.msg-bubble{padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.55;}
+.msg.ai .msg-bubble{background:var(--bg-card2);border:1px solid var(--border);border-radius:4px 12px 12px 12px;}
+.msg.user .msg-bubble{background:var(--amber);color:#0A0F1E;font-weight:500;border-radius:12px 4px 12px 12px;}
+.msg-bubble strong{color:var(--amber);}
+.msg.user .msg-bubble strong{color:#000;}
+.typing-indicator{display:flex;gap:4px;align-items:center;}
+.tdot{width:6px;height:6px;border-radius:50%;background:var(--t3);animation:typ 1.2s infinite;}
+.tdot:nth-child(2){animation-delay:.2s;}.tdot:nth-child(3){animation-delay:.4s;}
+@keyframes typ{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-4px);}}
+.ai-input-row{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;}
+.ai-input{flex:1;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;font-family:'Inter',sans-serif;font-size:13px;color:var(--t1);resize:none;outline:none;transition:border-color .2s;min-height:40px;max-height:100px;}
+.ai-input:focus{border-color:var(--amber);}
+.ai-input::placeholder{color:var(--t3);}
+.send-btn{width:40px;height:40px;background:var(--amber);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s;flex-shrink:0;}
+.send-btn:hover{background:#FFBA40;}
+.send-btn:disabled{background:var(--bg-card2);cursor:not-allowed;}
+.ai-ctx{background:var(--amber-dim);border:1px solid rgba(245,166,35,.2);border-radius:8px;padding:8px 14px;margin:10px 16px 0;font-size:12px;color:var(--t2);}
+.ai-ctx strong{color:var(--amber);}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(10,15,30,.85);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-ov.open{display:flex;}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);padding:24px 28px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:'Sora',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--t3);margin-bottom:18px;}
+.fg{margin-bottom:13px;}
+.fl{font-size:11.5px;font-weight:500;color:var(--t2);margin-bottom:5px;display:block;}
+.fi,.fta,.fsel{width:100%;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;font-family:'Inter',sans-serif;font-size:13px;color:var(--t1);outline:none;transition:border-color .2s;}
+.fi:focus,.fta:focus,.fsel:focus{border-color:var(--amber);}
+.fta{min-height:70px;resize:vertical;}
+.fsel{cursor:pointer;}
+.fsel option{background:var(--bg-card2);}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+.color-opt{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+.color-opt.sel{border-color:#fff;}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;gap:10px;text-align:center;}
+.empty-ico{font-size:32px;}.empty-title{font-size:14px;font-weight:600;}
+.empty-desc{font-size:12px;color:var(--t3);max-width:250px;line-height:1.5;}
+.spin{width:13px;height:13px;border:2px solid rgba(0,0,0,.2);border-top-color:#0A0F1E;border-radius:50%;animation:sp .7s linear infinite;display:inline-block;}
+@keyframes sp{to{transform:rotate(360deg);}}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<aside class="sb">
+  <div class="sb-logo"><div class="sb-logo-mark">⚡ FocusFlow</div><div class="sb-logo-sub">Multi-Project Command</div></div>
+  <div class="sb-global"><div class="sb-item active" id="nav-dash" onclick="showDashboard()">🏠 Dashboard</div></div>
+  <div class="sb-section-label">PROJECTS</div>
+  <div class="sb-projects" id="sb-projects"></div>
+  <div class="sb-add" onclick="openNewProjModal()"><span>+</span> Buat Project Baru</div>
+  <div class="sb-foot">
+    <div class="sb-avatar">D</div>
+    <div><div style="font-size:12.5px;font-weight:500;">Digital Marketer</div><div style="font-size:10.5px;color:var(--t3);">Solo Operator</div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Dashboard</div>
+    <div class="topbar-bc" id="page-bc"></div>
+    <div class="topbar-date" id="topbar-date"></div>
+    <div class="topbar-actions" id="topbar-actions"><button class="btn btn-primary" onclick="openNewProjModal()">+ Project Baru</button></div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="view-dashboard" class="view active">
+      <div class="g4">
+        <div class="stat"><div style="font-size:19px">📁</div><div class="stat-val" id="st-total" style="color:var(--blue)">0</div><div class="stat-lbl">Total Project</div></div>
+        <div class="stat"><div style="font-size:19px">🔥</div><div class="stat-val" id="st-active" style="color:var(--amber)">0</div><div class="stat-lbl">Project Aktif</div></div>
+        <div class="stat"><div style="font-size:19px">✅</div><div class="stat-val" id="st-pct" style="color:var(--green)">0%</div><div class="stat-lbl">Tasks Selesai</div><div class="stat-chg" id="st-chg"></div></div>
+        <div class="stat"><div style="font-size:19px">📌</div><div class="stat-val" id="st-pending" style="color:var(--purple)">0</div><div class="stat-lbl">Task Pending</div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">🎯 Focus Hari Ini — Semua Project</div>
+          <div style="font-size:11px;color:var(--t1);font-family:'JetBrains Mono',monospace" id="dash-date"></div>
+        </div>
+        <div id="dash-focus"></div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="font-size:12px;font-weight:600;color:var(--t2);letter-spacing:.5px;">SEMUA PROJECT</div>
+          <button class="btn btn-ghost btn-sm" onclick="openNewProjModal()">+ Tambah</button>
+        </div>
+        <div class="g3" id="proj-cards"></div>
+      </div>
+    </div>
+
+    <!-- GOAL & STRATEGY -->
+    <div id="view-goal" class="view">
+      <div class="card">
+        <div style="font-size:10px;color:var(--t3);letter-spacing:1.4px;text-transform:uppercase;font-weight:600;margin-bottom:12px;">Strategic Funnel</div>
+        <div id="proj-funnel"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">🎯 Goal Project</div>
+          <button class="btn btn-ghost btn-sm" onclick="openEditGoalModal()">Edit</button>
+        </div>
+        <div id="goal-display"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">🗺 Strategy — Tahapan</div>
+          <button class="btn btn-ghost btn-sm" onclick="openAddPhaseModal()">+ Tahapan</button>
+        </div>
+        <div id="phases-list"></div>
+      </div>
+      <!-- KATEGORI SETTINGS -->
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">🏷 Kategori Task</div>
+          <button class="btn btn-ghost btn-sm" onclick="openAddCatModal()">+ Kategori</button>
+        </div>
+        <div id="cat-list"></div>
+      </div>
+    </div>
+
+    <!-- WEEKLY PLAN -->
+    <div id="view-weekly" class="view">
+      <div class="card">
+        <div class="week-nav">
+          <button class="btn btn-ghost btn-sm" onclick="changeWeek(-1)">← Minggu lalu</button>
+          <div class="week-nav-label" id="week-label"></div>
+          <button class="btn btn-ghost btn-sm" onclick="changeWeek(1)">Minggu depan →</button>
+        </div>
+        <div class="week-grid" id="weekly-grid"></div>
+      </div>
+      <div class="g2">
+        <!-- WEEKLY REPORT -->
+        <div class="card" style="grid-column:1/-1">
+          <div class="card-hd">
+            <div class="card-title">📋 Weekly Report — Siap Copy ke Meeting</div>
+            <div id="report-week-range" style="font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;"></div>
+          </div>
+          <div id="weekly-report-content"></div>
+        </div>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(245,166,35,.04),transparent);border-color:rgba(245,166,35,.15);">
+        <div class="card-hd"><div class="card-title">⚡ Next Focus</div></div>
+        <div id="weekly-next-focus" style="font-size:13px;color:var(--t2);line-height:1.65;"></div>
+      </div>
+    </div>
+
+    <!-- DAILY WORK -->
+    <div id="view-daily" class="view">
+      <div class="g2">
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">✅ Task Hari Ini</div>
+            <button class="btn btn-ghost btn-sm" onclick="openAddTaskModal(null)">+ Task</button>
+          </div>
+          <div id="daily-list"></div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px;">
+              <span style="color:var(--t3)">Progress hari ini</span>
+              <span style="font-family:'JetBrains Mono',monospace;color:var(--green)" id="daily-prog-lbl">0/0</span>
+            </div>
+            <div class="pb-wrap"><div class="pb-fill" id="daily-prog-bar" style="width:0%;background:var(--green);"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><div class="card-title">💬 Daily Reflection</div></div>
+          <div style="font-size:12.5px;color:var(--t3);margin-bottom:10px;">Apa yang berhasil? Apa yang terganjal? Otomatis masuk ke Weekly Report.</div>
+          <textarea class="fta" id="reflection-input" style="margin-bottom:10px;min-height:100px;" placeholder="Hari ini saya berhasil..."></textarea>
+          <button class="btn btn-primary" style="width:100%;" onclick="saveReflection()">Simpan & Tanya AI Coach</button>
+        </div>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(245,166,35,.04),transparent);border-color:rgba(245,166,35,.15);">
+        <div class="card-hd"><div class="card-title">🔗 Kenapa Task Ini Penting?</div></div>
+        <div id="daily-why" style="font-size:13px;color:var(--t2);line-height:1.7;"></div>
+      </div>
+    </div>
+
+    <!-- AI COACH -->
+    <div id="view-ai" class="view">
+      <div class="ai-area">
+        <div class="ai-hd">
+          <div class="ai-pulse"></div>
+          <div class="ai-title">AI Coach</div>
+          <div class="ai-sub" id="ai-proj-label">—</div>
+        </div>
+        <div class="ai-ctx" id="ai-ctx" style="display:none">🎯 <strong id="ai-ctx-name">—</strong> &nbsp;·&nbsp; <span id="ai-ctx-goal" style="color:var(--t2)">—</span></div>
+        <div class="chat-msgs" id="chat-msgs"></div>
+        <div class="ai-input-row">
+          <textarea class="ai-input" id="chat-input" placeholder="Tanya AI Coach tentang project ini..." rows="1" onkeydown="handleEnter(event)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODAL: New Project -->
+<div class="modal-ov" id="m-new-proj" onclick="closeOv('m-new-proj',event)">
+  <div class="modal">
+    <div class="modal-title">Buat Project Baru</div>
+    <div class="modal-sub">Setiap project punya goal, strategy, kategori, weekly report, dan AI Coach sendiri.</div>
+    <div class="fg"><label class="fl">Nama Project</label><input class="fi" id="np-name" placeholder="Contoh: Q2 Instagram Growth"></div>
+    <div class="fg"><label class="fl">Goal Utama</label><textarea class="fta" id="np-goal" placeholder="Contoh: Naik 30% organic reach dalam 3 bulan"></textarea></div>
+    <div class="fg"><label class="fl">Deadline</label><input class="fi" id="np-deadline" type="date"></div>
+    <div class="fg"><label class="fl">Status</label><select class="fsel" id="np-status"><option value="active">🟢 Active</option><option value="planning">🟡 Planning</option><option value="review">🔵 Review</option></select></div>
+    <div class="fg">
+      <label class="fl">Warna Project</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;" id="color-picker">
+        <div class="color-opt sel" data-c="#F5A623" style="background:#F5A623"></div>
+        <div class="color-opt" data-c="#22C55E" style="background:#22C55E"></div>
+        <div class="color-opt" data-c="#3B82F6" style="background:#3B82F6"></div>
+        <div class="color-opt" data-c="#A855F7" style="background:#A855F7"></div>
+        <div class="color-opt" data-c="#EF4444" style="background:#EF4444"></div>
+        <div class="color-opt" data-c="#06B6D4" style="background:#06B6D4"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-new-proj')">Batal</button>
+      <button class="btn btn-primary" onclick="createProject()">Buat Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Edit Goal -->
+<div class="modal-ov" id="m-edit-goal" onclick="closeOv('m-edit-goal',event)">
+  <div class="modal">
+    <div class="modal-title">Edit Goal Project</div>
+    <div class="fg"><label class="fl">Nama Project</label><input class="fi" id="eg-name"></div>
+    <div class="fg"><label class="fl">Goal Utama</label><textarea class="fta" id="eg-goal"></textarea></div>
+    <div class="fg"><label class="fl">Deadline</label><input class="fi" id="eg-deadline" type="date"></div>
+    <div class="fg"><label class="fl">Status</label><select class="fsel" id="eg-status"><option value="active">🟢 Active</option><option value="planning">🟡 Planning</option><option value="review">🔵 Review</option></select></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="deleteProj()">Hapus Project</button>
+      <button class="btn btn-ghost" onclick="closeModal('m-edit-goal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add/Edit Phase -->
+<div class="modal-ov" id="m-add-phase" onclick="closeOv('m-add-phase',event)">
+  <div class="modal">
+    <div class="modal-title" id="phase-modal-title">Tambah Tahapan</div>
+    <div class="fg"><label class="fl">Nama Tahapan</label><input class="fi" id="ph-name" placeholder="Contoh: Content Authority (Bulan 1)"></div>
+    <div class="fg"><label class="fl">Deskripsi</label><textarea class="fta" id="ph-desc" placeholder="Apa yang dikerjakan di tahapan ini?"></textarea></div>
+    <div class="fg"><label class="fl">Key Activities (pisahkan koma)</label><input class="fi" id="ph-acts" placeholder="Contoh: 3 post/week, Hashtag research"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-add-phase')">Batal</button>
+      <button class="btn btn-primary" onclick="savePhase()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Kategori -->
+<div class="modal-ov" id="m-add-cat" onclick="closeOv('m-add-cat',event)">
+  <div class="modal">
+    <div class="modal-title" id="cat-modal-title">Tambah Kategori</div>
+    <div class="modal-sub">Kategori ini khusus untuk project ini.</div>
+    <div class="fg"><label class="fl">Nama Kategori</label><input class="fi" id="cat-name" placeholder="Contoh: Email Marketing"></div>
+    <div class="fg">
+      <label class="fl">Warna</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;" id="cat-color-picker">
+        <div class="color-opt sel" data-c="#A855F7" style="background:#A855F7"></div>
+        <div class="color-opt" data-c="#3B82F6" style="background:#3B82F6"></div>
+        <div class="color-opt" data-c="#22C55E" style="background:#22C55E"></div>
+        <div class="color-opt" data-c="#F5A623" style="background:#F5A623"></div>
+        <div class="color-opt" data-c="#EF4444" style="background:#EF4444"></div>
+        <div class="color-opt" data-c="#06B6D4" style="background:#06B6D4"></div>
+        <div class="color-opt" data-c="#EC4899" style="background:#EC4899"></div>
+        <div class="color-opt" data-c="#F97316" style="background:#F97316"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-add-cat')">Batal</button>
+      <button class="btn btn-primary" onclick="saveCat()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add/Edit Task -->
+<div class="modal-ov" id="m-add-task" onclick="closeOv('m-add-task',event)">
+  <div class="modal">
+    <div class="modal-title" id="task-modal-title">Tambah Task</div>
+    <div class="modal-sub" id="m-task-proj">Project: —</div>
+    <div class="fg"><label class="fl">Nama Task</label><input class="fi" id="t-name" placeholder="Contoh: Buat 3 caption Instagram"></div>
+    <div class="fg"><label class="fl">Tanggal</label><input class="fi" id="t-date" type="date"></div>
+    <div class="fg"><label class="fl">Kategori</label><select class="fsel" id="t-cat"></select></div>
+    <div class="fg"><label class="fl">Estimasi Waktu</label><input class="fi" id="t-time" placeholder="Contoh: 90 mnt, 2 jam, setengah hari"></div>
+    <div class="fg"><label class="fl">Terhubung ke Tahapan</label><select class="fsel" id="t-linked"></select></div>
+    <div class="fg" id="t-reason-fg" style="display:none">
+      <label class="fl">Alasan belum selesai (untuk task yang belum done)</label>
+      <input class="fi" id="t-reason" placeholder="Contoh: Nunggu approval, ada revisi mendadak">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('m-add-task')">Batal</button>
+      <button class="btn btn-primary" onclick="saveTask()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "https://api.anthropic.com/v1/messages";
+
+// ═══ SUPABASE CONFIG ═══
+const SB_URL = 'https://ecyokyhnwffdivvamowv.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjeW9reWhud2ZmZGl2dmFtb3d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2NDAxMzUsImV4cCI6MjA5ODIxNjEzNX0.y0lgIhLUrEjtVTIAMqlm2Eqh6VK9PeZEZ9EtUDfCwvk';
+
+const sbHeaders = {
+  'Content-Type': 'application/json',
+  'apikey': SB_KEY,
+  'Authorization': `Bearer ${SB_KEY}`,
+  'Prefer': 'return=representation'
+};
+
+async function sbGet(table, params='') {
+  const res = await fetch(`${SB_URL}/rest/v1/${table}?${params}`, { headers: sbHeaders });
+  return res.json();
+}
+async function sbInsert(table, data) {
+  const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
+    method: 'POST', headers: sbHeaders, body: JSON.stringify(data)
+  });
+  return res.json();
+}
+async function sbUpdate(table, id, data) {
+  const res = await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`, {
+    method: 'PATCH', headers: sbHeaders, body: JSON.stringify(data)
+  });
+  return res.json();
+}
+async function sbDelete(table, id) {
+  await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`, {
+    method: 'DELETE', headers: sbHeaders
+  });
+}
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+// ═══ STATE (loaded from Supabase) ═══
+let projects = [];
+let activeProjId = null;
+let activeProjView = 'goal';
+let selColor = '#F5A623';
+let selCatColor = '#A855F7';
+let isLoading = false;
+let editingPhaseId = null;
+let editingTaskId = null;
+let editingCatId = null;
+let weekOffset = 0;
+
+// ═══ LOAD ALL DATA FROM SUPABASE ═══
+async function loadAllData() {
+  showLoading(true);
+  try {
+    const [projs, cats, phases, tasks] = await Promise.all([
+      sbGet('projects', 'order=created_at.asc'),
+      sbGet('categories', 'order=created_at.asc'),
+      sbGet('phases', 'order=order_index.asc'),
+      sbGet('daily_tasks', 'order=created_at.asc'),
+    ]);
+
+    projects = (projs||[]).map(p => ({
+      id: p.id,
+      name: p.name,
+      goal: p.goal,
+      deadline: p.deadline,
+      status: p.status,
+      color: p.color,
+      categories: (cats||[]).filter(c=>c.project_id===p.id).map(c=>({id:c.id,name:c.name,color:c.color})),
+      phases: (phases||[]).filter(ph=>ph.project_id===p.id).map(ph=>({id:ph.id,name:ph.name,desc:ph.description,acts:ph.activities||[]})),
+      dailyTasks: (tasks||[]).filter(t=>t.project_id===p.id).map(t=>({id:t.id,name:t.name,cat:t.category_id,linked:t.phase_id,date:t.task_date,time:t.estimated_time||'',done:t.done,reason:t.reason||''})),
+      chatHistory: []
+    }));
+  } catch(e) {
+    console.error('Error loading data:', e);
+  }
+  showLoading(false);
+}
+
+function showLoading(show) {
+  let el = document.getElementById('loading-overlay');
+  if(show) {
+    if(!el) {
+      el = document.createElement('div');
+      el.id = 'loading-overlay';
+      el.style.cssText = 'position:fixed;inset:0;background:rgba(10,15,30,.8);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;';
+      el.innerHTML = `<div style="width:36px;height:36px;border:3px solid rgba(245,166,35,.2);border-top-color:#F5A623;border-radius:50%;animation:sp .7s linear infinite;"></div><div style="font-size:13px;color:#8B9DC3;">Memuat data...</div>`;
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+  } else {
+    if(el) el.style.display='none';
+  }
+}
+
+// ═══ INIT ═══
+async function init() {
+  setDate();
+  await loadAllData();
+  renderSidebar();
+  renderDashboard();
+  document.querySelectorAll('#color-picker .color-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#color-picker .color-opt').forEach(x=>x.classList.remove('sel'));
+      el.classList.add('sel'); selColor = el.dataset.c;
+    });
+  });
+  document.querySelectorAll('#cat-color-picker .color-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#cat-color-picker .color-opt').forEach(x=>x.classList.remove('sel'));
+      el.classList.add('sel'); selCatColor = el.dataset.c;
+    });
+  });
+}
+
+function setDate() {
+  const now = new Date();
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const s = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('topbar-date').textContent = s;
+  document.getElementById('dash-date').textContent = s;
+}
+
+// ═══ UTILS ═══
+function fmtDate(s) {
+  if(!s) return '';
+  const d = new Date(s+'T00:00:00');
+  const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return `${d.getDate()} ${m[d.getMonth()]} ${d.getFullYear()}`;
+}
+function fmtShort(d) {
+  const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return `${d.getDate()} ${m[d.getMonth()]}`;
+}
+function getMondayOfWeek(offset) {
+  const now = new Date(); const dow = now.getDay();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - (dow===0?6:dow-1) + (offset*7));
+  mon.setHours(0,0,0,0); return mon;
+}
+function getWeekDates(offset) {
+  const mon = getMondayOfWeek(offset);
+  return Array.from({length:5},(_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+function dateToStr(d) { return d.toISOString().slice(0,10); }
+function proj() { return projects.find(x=>x.id===activeProjId); }
+function getCat(p,catId) { return p.categories.find(c=>c.id===catId); }
+function getPhase(p,phId) { return p.phases.find(ph=>ph.id===phId); }
+
+// tag HTML for a task
+function tagHtml(p, catId) {
+  const cat = getCat(p, catId);
+  if(!cat) return '';
+  const bg = cat.color+'22', border = cat.color+'55';
+  return `<span class="tag" style="background:${bg};color:${cat.color};border:1px solid ${border}">${cat.name}</span>`;
+}
+
+// ═══ SIDEBAR ═══
+function renderSidebar() {
+  const el = document.getElementById('sb-projects');
+  el.innerHTML = '';
+  projects.forEach(p => {
+    const isActive = p.id === activeProjId;
+    const subs = [
+      {key:'goal',icon:'🎯',label:'Goal & Strategy'},
+      {key:'weekly',icon:'📅',label:'Weekly Plan'},
+      {key:'daily',icon:'✅',label:'Daily Work'},
+      {key:'ai',icon:'🤖',label:'AI Coach'},
+    ].map(s=>`<div class="pns ${isActive&&activeProjView===s.key?'active':''}" onclick="openView('${p.id}','${s.key}')">${s.icon} ${s.label}</div>`).join('');
+    const div = document.createElement('div');
+    div.className = 'proj-nav'+(isActive?' active':'');
+    div.innerHTML = `
+      <div class="proj-nav-top" onclick="openView('${p.id}','${isActive?activeProjView:'goal'}')">
+        <div class="proj-dot" style="background:${p.color}"></div>
+        <div class="proj-nav-name">${p.name}</div>
+      </div>
+      <div class="proj-nav-sub">${subs}</div>`;
+    el.appendChild(div);
+  });
+}
+
+// ═══ NAVIGATION ═══
+function showDashboard() {
+  activeProjId = null;
+  setView('dashboard');
+  document.getElementById('nav-dash').classList.add('active');
+  document.getElementById('page-title').textContent = 'Dashboard';
+  document.getElementById('page-bc').textContent = '';
+  document.getElementById('topbar-actions').innerHTML = `<button class="btn btn-primary" onclick="openNewProjModal()">+ Project Baru</button>`;
+  renderSidebar(); renderDashboard();
+}
+
+function openView(projId, viewKey) {
+  activeProjId = projId; activeProjView = viewKey;
+  const p = proj(); if(!p) return;
+  document.getElementById('nav-dash').classList.remove('active');
+  setView(viewKey);
+  document.getElementById('page-title').textContent = p.name;
+  const labels = {goal:'/ Goal & Strategy',weekly:'/ Weekly Plan',daily:'/ Daily Work',ai:'/ AI Coach'};
+  document.getElementById('page-bc').textContent = labels[viewKey]||'';
+  const ai = `<button class="btn btn-primary" onclick="openView('${projId}','ai')">🤖 AI Coach</button>`;
+  document.getElementById('topbar-actions').innerHTML = {
+    goal:`<button class="btn btn-ghost btn-sm" onclick="openAddPhaseModal()">+ Tahapan</button>${ai}`,
+    weekly: ai,
+    daily:`<button class="btn btn-ghost btn-sm" onclick="openAddTaskModal(null)">+ Task</button>${ai}`,
+    ai:''
+  }[viewKey]||'';
+  if(viewKey==='goal') renderGoalView(p);
+  else if(viewKey==='weekly'){weekOffset=0;renderWeeklyView(p);}
+  else if(viewKey==='daily') renderDailyView(p);
+  else if(viewKey==='ai') renderAIView(p);
+  renderSidebar();
+}
+
+function setView(key) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+key)?.classList.add('active');
+}
+
+// ═══ DASHBOARD ═══
+function renderDashboard() {
+  const total=projects.length, active=projects.filter(p=>p.status==='active').length;
+  let totalT=0, doneT=0; const today=todayStr();
+  projects.forEach(p=>p.dailyTasks.filter(t=>t.date===today).forEach(t=>{totalT++;if(t.done)doneT++;}));
+  const pct=totalT===0?0:Math.round(doneT/totalT*100);
+  document.getElementById('st-total').textContent=total;
+  document.getElementById('st-active').textContent=active;
+  document.getElementById('st-pct').textContent=pct+'%';
+  document.getElementById('st-chg').textContent=doneT+' dari '+totalT+' selesai hari ini';
+  document.getElementById('st-chg').className='stat-chg '+(pct>=50?'chg-up':'chg-warn');
+  document.getElementById('st-pending').textContent=totalT-doneT;
+
+  const all=[];
+  projects.forEach(p=>p.dailyTasks.filter(t=>t.date===today&&!t.done).forEach(t=>all.push({...t,p})));
+  document.getElementById('dash-focus').innerHTML = !all.length
+    ? `<div class="empty"><div class="empty-ico">🎉</div><div class="empty-title">Semua task hari ini selesai!</div></div>`
+    : all.slice(0,6).map(t=>`
+      <div class="focus-item">
+        <div class="chk" onclick="toggleDashTask('${t.p.id}','${t.id}',this)"></div>
+        <div class="task-body">
+          <div class="task-name">${t.name}</div>
+          <div class="task-meta">
+            <span class="proj-tag" style="background:${t.p.color}22;color:${t.p.color};border:1px solid ${t.p.color}44">${t.p.name}</span>
+            ${tagHtml(t.p,t.cat)}
+            <span class="task-time">${t.time}</span>
+          </div>
+        </div>
+      </div>`).join('');
+
+  const sMap={active:'s-active',planning:'s-planning',review:'s-review'};
+  const sLbl={active:'Active',planning:'Planning',review:'Review'};
+  document.getElementById('proj-cards').innerHTML = projects.map(p=>{
+    const tasks=p.dailyTasks.filter(t=>t.date===today);
+    const done=tasks.filter(t=>t.done).length, tot=tasks.length;
+    const pct=tot===0?0:Math.round(done/tot*100);
+    return `<div class="proj-card" onclick="openView('${p.id}','goal')">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${p.color};border-radius:var(--rl) var(--rl) 0 0;"></div>
+      <div class="proj-card-top"><div class="proj-card-name">${p.name}</div><div class="status-pill ${sMap[p.status]}">${sLbl[p.status]}</div></div>
+      <div class="proj-card-goal">${p.goal}</div>
+      <div class="proj-card-meta">
+        <div style="display:flex;gap:14px;">
+          <div style="font-size:11px;color:var(--t3)">Hari ini: <strong style="color:var(--t1);font-family:'JetBrains Mono',monospace">${done}/${tot}</strong></div>
+          <div style="font-size:11px;color:var(--t3)">Tahapan: <strong style="color:var(--t1);font-family:'JetBrains Mono',monospace">${p.phases.length}</strong></div>
+        </div>
+        <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:${p.color}">${pct}%</div>
+      </div>
+      <div class="pb-wrap"><div class="pb-fill" style="width:${pct}%;background:${p.color}"></div></div>
+      ${p.deadline?`<div style="font-size:10.5px;color:var(--t1);margin-top:9px;font-family:'JetBrains Mono',monospace;">📅 ${fmtDate(p.deadline)}</div>`:''}
+    </div>`;
+  }).join('')+`<div class="proj-card" style="border-style:dashed;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:160px;gap:10px;" onclick="openNewProjModal()"><div style="font-size:28px">＋</div><div style="font-size:13px;color:var(--t3);font-weight:500">Buat Project Baru</div></div>`;
+}
+
+async function toggleDashTask(pId,tId,el) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const t=p.dailyTasks.find(x=>x.id===tId); if(!t) return;
+  t.done=!t.done;
+  await sbUpdate('daily_tasks',tId,{done:t.done});
+  el.classList.toggle('done');
+  el.nextElementSibling?.querySelector('.task-name')?.classList.toggle('done');
+  renderDashboard();
+}
+
+// ═══ FUNNEL ═══
+function renderFunnel(p) {
+  const stages=[
+    {label:'🎯 Goal',done:!!p.goal},
+    {label:'🗺 Strategy',done:p.phases.length>0},
+    {label:'📅 Weekly',done:p.dailyTasks.length>0},
+    {label:'✅ Daily',done:p.dailyTasks.some(t=>t.done)},
+    {label:'📊 Report',done:p.dailyTasks.filter(t=>t.done).length>=3},
+  ];
+  let cur=stages.findIndex(s=>!s.done); if(cur===-1) cur=stages.length-1;
+  return stages.map((s,i)=>{
+    const cls=i<cur?'fn-step done':i===cur?'fn-step current':'fn-step';
+    return `<div class="${cls}"><div class="fn-box">${s.label}</div></div>${i<stages.length-1?'<div class="fn-arrow">→</div>':''}`;
+  }).join('');
+}
+
+// ═══ GOAL VIEW ═══
+function renderGoalView(p) {
+  document.getElementById('proj-funnel').innerHTML=renderFunnel(p);
+  document.getElementById('goal-display').innerHTML=`
+    <div style="background:${p.color}22;border:1px solid ${p.color}44;border-radius:10px;padding:16px 18px;">
+      <div style="font-family:'Sora',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;">${p.goal}</div>
+      <div style="font-size:12.5px;color:var(--t2);">
+        ${p.deadline?`Deadline: <strong style="color:var(--t1)">${fmtDate(p.deadline)}</strong> &nbsp;·&nbsp; `:''}
+        Status: <strong style="color:${p.color}">${{active:'Active',planning:'Planning',review:'Review'}[p.status]}</strong>
+      </div>
+    </div>`;
+
+  document.getElementById('phases-list').innerHTML = !p.phases.length
+    ? `<div class="empty"><div class="empty-ico">🗺</div><div class="empty-title">Belum ada tahapan</div><div class="empty-desc">Tambah tahapan untuk menyusun strategy step by step.</div></div>`
+    : p.phases.map((ph,i)=>`
+      <div class="phase-row">
+        <div class="phase-num">${i+1}</div>
+        <div class="phase-body">
+          <div class="phase-title">${ph.name}</div>
+          <div class="phase-desc">${ph.desc}</div>
+          <div class="phase-chips">${ph.acts.map(a=>`<div class="phase-chip">${a}</div>`).join('')}</div>
+        </div>
+        <div class="phase-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditPhaseModal('${p.id}','${ph.id}')">Edit</button>
+          <button class="btn btn-ghost btn-sm" onclick="removePhase('${p.id}','${ph.id}')">✕</button>
+        </div>
+      </div>`).join('');
+
+  // Render kategori
+  renderCatList(p);
+}
+
+function renderCatList(p) {
+  const el = document.getElementById('cat-list');
+  el.innerHTML = !p.categories.length
+    ? `<div class="empty" style="padding:20px;"><div class="empty-desc">Belum ada kategori. Tambah kategori untuk labeli task kamu.</div></div>`
+    : p.categories.map(c=>`
+      <div class="cat-row">
+        <div class="cat-dot" style="background:${c.color}"></div>
+        <div class="cat-name">${c.name}</div>
+        <button class="task-btn" onclick="openEditCatModal('${p.id}','${c.id}')">Edit</button>
+        <button class="task-btn" onclick="removeCat('${p.id}','${c.id}')">✕</button>
+      </div>`).join('');
+}
+
+// ═══ WEEKLY VIEW ═══
+function changeWeek(dir) { weekOffset+=dir; const p=proj(); if(p) renderWeeklyView(p); }
+
+function renderWeeklyView(p) {
+  const dayNames=['Senin','Selasa','Rabu','Kamis','Jumat'];
+  const weekDates=getWeekDates(weekOffset);
+  const todayFull=todayStr();
+  const mon=weekDates[0], fri=weekDates[4];
+  document.getElementById('week-label').textContent=`${fmtShort(mon)} – ${fmtShort(fri)} ${fri.getFullYear()}`;
+  document.getElementById('report-week-range').textContent=`${fmtShort(mon)} – ${fmtShort(fri)} ${fri.getFullYear()}`;
+
+  document.getElementById('weekly-grid').innerHTML=weekDates.map((d,i)=>{
+    const ds=dateToStr(d), isToday=ds===todayFull;
+    const tasks=p.dailyTasks.filter(t=>t.date===ds);
+    return `<div class="day-col">
+      <div class="day-hd${isToday?' today':''}">
+        <div class="day-name">${dayNames[i]}${isToday?' ★':''}</div>
+        <div class="day-date">${d.getDate()}</div>
+      </div>
+      <div class="day-tasks">
+        ${tasks.map(t=>{
+          const cat=getCat(p,t.cat);
+          const bg=cat?cat.color+'22':'var(--bg-card2)', color=cat?cat.color:'var(--t2)', border=cat?cat.color+'44':'var(--border)';
+          return `<div class="dtc ${t.done?'dtc-done':''}" style="${t.done?'':'background:'+bg+';border-color:'+border+';color:'+color}">${t.done?'✓ ':''}${t.name}</div>`;
+        }).join('')}
+        ${!tasks.length?`<div class="day-empty">Tidak ada task</div>`:''}
+        <div class="day-add" onclick="openAddTaskModal('${ds}')">+ task</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Weekly Report
+  const weekTasks=p.dailyTasks.filter(t=>{
+    const td=new Date(t.date+'T00:00:00');
+    return td>=weekDates[0]&&td<=weekDates[4];
+  });
+  const doneTasks=weekTasks.filter(t=>t.done);
+  const pendingTasks=weekTasks.filter(t=>!t.done);
+
+  // group done by category
+  const bycat={};
+  doneTasks.forEach(t=>{
+    const cat=getCat(p,t.cat);
+    const key=cat?cat.name:'Lainnya';
+    if(!bycat[key]) bycat[key]={color:cat?cat.color:'#8B9DC3',tasks:[]};
+    bycat[key].tasks.push(t);
+  });
+
+  let reportHtml='';
+  // Done section
+  reportHtml+=`<div class="report-section">
+    <div class="report-section-title">✅ Task Selesai (${doneTasks.length})</div>`;
+  if(!doneTasks.length) {
+    reportHtml+=`<div style="font-size:12.5px;color:var(--t3);padding:8px 0;">Belum ada task selesai minggu ini.</div>`;
+  } else {
+    Object.entries(bycat).forEach(([catName,{color,tasks}])=>{
+      reportHtml+=`<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:600;color:${color};margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px;">${catName}</div>`;
+      tasks.forEach(t=>{
+        const ph=getPhase(p,t.linked);
+        reportHtml+=`<div class="report-item"><div class="report-dot" style="background:${color}"></div><div><div>${t.name}</div>${ph?`<div class="report-reason">📌 ${ph.name}</div>`:''}</div></div>`;
+      });
+      reportHtml+=`</div>`;
+    });
+  }
+  reportHtml+=`</div>`;
+
+  // Pending section
+  reportHtml+=`<div class="report-section">
+    <div class="report-section-title">⚠️ Belum Selesai (${pendingTasks.length})</div>`;
+  if(!pendingTasks.length) {
+    reportHtml+=`<div style="font-size:12.5px;color:var(--green);padding:8px 0;">🎉 Semua task minggu ini selesai!</div>`;
+  } else {
+    pendingTasks.forEach(t=>{
+      reportHtml+=`<div class="report-item">
+        <div class="report-dot" style="background:var(--red)"></div>
+        <div>
+          <div>${t.name}</div>
+          <div class="report-reason">${t.reason?'⚠️ '+t.reason:'<span style="color:var(--amber);cursor:pointer" onclick="openEditTask(\''+p.id+'\',\''+t.id+'\')">+ Tambah alasan</span>'}</div>
+        </div>
+      </div>`;
+    });
+  }
+  reportHtml+=`</div>`;
+
+
+  document.getElementById('weekly-report-content').innerHTML=reportHtml;
+
+  // Next focus
+  const pendingToday=p.dailyTasks.filter(t=>t.date===todayFull&&!t.done);
+  const nextEl=document.getElementById('weekly-next-focus');
+  if(pendingToday.length) {
+    nextEl.innerHTML=`<strong style="color:var(--amber)">Hari ini masih ada ${pendingToday.length} task pending:</strong><br><br>`
+      +pendingToday.map(t=>`• ${t.name}`).join('<br>')
+      +`<br><br><span onclick="openView('${p.id}','daily')" style="color:var(--amber);cursor:pointer;font-weight:500;">→ Buka Daily Work</span>`;
+  } else {
+    nextEl.innerHTML=`Semua task hari ini beres 🎉<br><br><span onclick="openView('${p.id}','ai')" style="color:var(--amber);cursor:pointer;font-weight:500;">Tanya AI Coach untuk rencana selanjutnya →</span>`;
+  }
+}
+
+
+
+// ═══ DAILY VIEW ═══
+function renderDailyView(p) {
+  const today=todayStr();
+  const todayTasks=p.dailyTasks.filter(t=>t.date===today);
+  const list=document.getElementById('daily-list');
+  list.innerHTML=!todayTasks.length
+    ?`<div class="empty"><div class="empty-ico">📋</div><div class="empty-title">Belum ada task hari ini</div><div class="empty-desc">Tambah task yang mau dikerjain hari ini.</div></div>`
+    :todayTasks.map(t=>{
+      const ph=getPhase(p,t.linked);
+      return `<div class="task-item">
+        <div class="chk ${t.done?'done':''}" onclick="toggleDT('${p.id}','${t.id}',this)"></div>
+        <div class="task-body">
+          <div class="task-name ${t.done?'done':''}">${t.name}</div>
+          <div class="task-meta">
+            ${tagHtml(p,t.cat)}
+            <span class="task-time">${t.time}</span>
+            ${ph?`<span class="task-linked">🔗 ${ph.name}</span>`:''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="task-btn" onclick="openEditTask('${p.id}','${t.id}')" title="Edit">✏️</button>
+          <button class="task-btn" onclick="removeDT('${p.id}','${t.id}')" title="Hapus">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+
+  const done=todayTasks.filter(t=>t.done).length, tot=todayTasks.length;
+  const pct=tot===0?0:Math.round(done/tot*100);
+  document.getElementById('daily-prog-lbl').textContent=done+'/'+tot;
+  document.getElementById('daily-prog-bar').style.width=pct+'%';
+  const first=todayTasks.find(t=>t.linked);
+  const ph=first?getPhase(p,first.linked):null;
+  document.getElementById('daily-why').innerHTML=ph
+    ?`Task hari ini terhubung ke <strong style="color:var(--t1)">${ph.name}</strong> → Goal: <strong style="color:${p.color}">${p.goal}</strong>.<br><br><span style="color:var(--t3);">Task ini sudah divalidasi dari strategy — fokus kerjain aja, ga perlu overthinking 🙌</span>`
+    :`Semua task berkontribusi ke goal: <strong>${p.goal}</strong>.`;
+}
+
+function toggleDT(pId,tId,el) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const t=p.dailyTasks.find(x=>x.id===tId); if(!t) return;
+  t.done=!t.done; renderDailyView(p);
+}
+function removeDT(pId,tId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  p.dailyTasks=p.dailyTasks.filter(x=>x.id!==tId); renderDailyView(p);
+}
+
+// ═══ AI COACH ═══
+function renderAIView(p) {
+  document.getElementById('ai-proj-label').textContent=p.name+' · claude-sonnet-4-6';
+  const ctx=document.getElementById('ai-ctx'); ctx.style.display='flex';
+  document.getElementById('ai-ctx-name').textContent=p.name;
+  document.getElementById('ai-ctx-goal').textContent=p.goal;
+  const wrap=document.getElementById('chat-msgs'); wrap.innerHTML='';
+  if(!p.chatHistory.length) {
+    appendMsg('ai',`Halo! Ini AI Coach untuk project **"${p.name}"** 👋\n\nGoal kamu: **${p.goal}**\n\nMau mulai dari mana — brainstorm tahapan baru, minta daily action konkret, atau ada yang bikin overthinking?`);
+  } else {
+    p.chatHistory.forEach(m=>appendMsg(m.role==='user'?'user':'ai',m.content));
+  }
+}
+
+function buildSysPrompt() {
+  const p=proj(); if(!p) return '';
+  const today=todayStr();
+  return `Kamu adalah AI Coach FocusFlow untuk project "${p.name}".
+Goal: ${p.goal} | Deadline: ${p.deadline||'belum ditentukan'} | Status: ${p.status}
+Tahapan: ${p.phases.map((ph,i)=>`${i+1}. ${ph.name}: ${ph.desc}`).join(' | ')||'Belum ada'}
+Task hari ini: ${p.dailyTasks.filter(t=>t.date===today).map(t=>`${t.done?'✓':'○'} ${t.name}`).join(', ')||'Tidak ada'}
+Peranmu: bantu susun strategy, ubah jadi daily action, yakinkan user kalau task sudah sesuai strategy, bantu report weekly. Respond Bahasa Indonesia casual, singkat, actionable.`;
+}
+
+function handleEnter(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} }
+function appendMsg(role,content) {
+  const wrap=document.getElementById('chat-msgs'), isAI=role==='ai';
+  const div=document.createElement('div'); div.className=`msg ${role}`;
+  div.innerHTML=`<div class="msg-av ${isAI?'ai':'user'}">${isAI?'FF':'👤'}</div><div class="msg-bubble">${content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  wrap.appendChild(div); wrap.scrollTop=wrap.scrollHeight;
+}
+function appendTyping() {
+  const wrap=document.getElementById('chat-msgs');
+  const div=document.createElement('div'); div.className='msg ai'; div.id='typing-msg';
+  div.innerHTML=`<div class="msg-av ai">FF</div><div class="msg-bubble"><div class="typing-indicator"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div>`;
+  wrap.appendChild(div); wrap.scrollTop=wrap.scrollHeight;
+}
+async function sendMsg() {
+  if(isLoading) return;
+  const p=proj(); if(!p) return;
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim(); if(!text) return;
+  input.value=''; appendMsg('user',text); p.chatHistory.push({role:'user',content:text});
+  isLoading=true;
+  const btn=document.getElementById('send-btn'); btn.disabled=true; btn.innerHTML='<div class="spin"></div>';
+  appendTyping();
+  try {
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:buildSysPrompt(),messages:p.chatHistory})});
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'Maaf ada error, coba lagi ya!';
+    document.getElementById('typing-msg')?.remove(); appendMsg('ai',reply);
+    p.chatHistory.push({role:'assistant',content:reply});
+  } catch(err) {
+    document.getElementById('typing-msg')?.remove();
+    appendMsg('ai','Koneksi terputus. Pastikan sudah login ke claude.ai dan coba lagi.');
+  }
+  isLoading=false; btn.disabled=false; btn.innerHTML='➤';
+}
+function saveReflection() {
+  const p=proj(); if(!p) return;
+  const text=document.getElementById('reflection-input').value.trim(); if(!text) return;
+  openView(p.id,'ai');
+  setTimeout(()=>{ document.getElementById('chat-input').value=`Reflection harian project "${p.name}": "${text}" — Apa yang harus saya prioritaskan besok?`; sendMsg(); },300);
+}
+
+// ═══ MODALS ═══
+function closeOv(id,e) { if(e.target===document.getElementById(id)) closeModal(id); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openNewProjModal() {
+  ['np-name','np-goal'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('np-deadline').value=''; document.getElementById('np-status').value='active';
+  selColor='#F5A623';
+  document.querySelectorAll('#color-picker .color-opt').forEach(x=>x.classList.remove('sel'));
+  document.querySelector('#color-picker .color-opt[data-c="#F5A623"]').classList.add('sel');
+  document.getElementById('m-new-proj').classList.add('open');
+}
+async function createProject() {
+  const name=document.getElementById('np-name').value.trim(), goal=document.getElementById('np-goal').value.trim();
+  if(!name||!goal){alert('Nama dan goal wajib diisi!');return;}
+  showLoading(true);
+  const rows = await sbInsert('projects',{name,goal,deadline:document.getElementById('np-deadline').value||null,status:document.getElementById('np-status').value,color:selColor});
+  const p = rows[0];
+  // add default categories
+  await Promise.all([
+    sbInsert('categories',{project_id:p.id,name:'Konten',color:'#A855F7'}),
+    sbInsert('categories',{project_id:p.id,name:'Lainnya',color:'#8B9DC3'}),
+  ]);
+  await loadAllData();
+  showLoading(false);
+  closeModal('m-new-proj'); renderSidebar(); renderDashboard();
+  const newP = projects.find(x=>x.id===p.id);
+  if(newP) setTimeout(()=>openView(newP.id,'goal'),100);
+}
+
+function openEditGoalModal() {
+  const p=proj(); if(!p) return;
+  document.getElementById('eg-name').value=p.name; document.getElementById('eg-goal').value=p.goal;
+  document.getElementById('eg-deadline').value=p.deadline||''; document.getElementById('eg-status').value=p.status;
+  document.getElementById('m-edit-goal').classList.add('open');
+}
+async function saveGoal() {
+  const p=proj(); if(!p) return;
+  const data={name:document.getElementById('eg-name').value.trim()||p.name, goal:document.getElementById('eg-goal').value.trim()||p.goal, deadline:document.getElementById('eg-deadline').value||null, status:document.getElementById('eg-status').value};
+  await sbUpdate('projects',p.id,data);
+  Object.assign(p,data); closeModal('m-edit-goal'); renderSidebar(); renderGoalView(p);
+}
+async function deleteProj() {
+  if(!confirm('Hapus project ini?')) return;
+  await sbDelete('projects',activeProjId);
+  projects=projects.filter(x=>x.id!==activeProjId); closeModal('m-edit-goal'); showDashboard();
+}
+
+function openAddPhaseModal() {
+  editingPhaseId=null; document.getElementById('phase-modal-title').textContent='Tambah Tahapan';
+  ['ph-name','ph-desc','ph-acts'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-add-phase').classList.add('open');
+}
+function openEditPhaseModal(pId,phId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const ph=p.phases.find(x=>x.id===phId); if(!ph) return;
+  activeProjId=pId; editingPhaseId=phId;
+  document.getElementById('phase-modal-title').textContent='Edit Tahapan';
+  document.getElementById('ph-name').value=ph.name; document.getElementById('ph-desc').value=ph.desc;
+  document.getElementById('ph-acts').value=ph.acts.join(', ');
+  document.getElementById('m-add-phase').classList.add('open');
+}
+async function savePhase() {
+  const p=proj(); if(!p) return;
+  const name=document.getElementById('ph-name').value.trim(); if(!name) return;
+  const data={name,description:document.getElementById('ph-desc').value.trim(),activities:document.getElementById('ph-acts').value.split(',').map(s=>s.trim()).filter(Boolean)};
+  if(editingPhaseId) {
+    await sbUpdate('phases',editingPhaseId,data);
+    const ph=p.phases.find(x=>x.id===editingPhaseId);
+    if(ph){ph.name=data.name;ph.desc=data.description;ph.acts=data.activities;}
+  } else {
+    const rows=await sbInsert('phases',{project_id:p.id,...data,order_index:p.phases.length});
+    if(rows[0]) p.phases.push({id:rows[0].id,name:data.name,desc:data.description,acts:data.activities});
+  }
+  closeModal('m-add-phase'); renderGoalView(p);
+}
+async function removePhase(pId,phId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  await sbDelete('phases',phId);
+  p.phases=p.phases.filter(x=>x.id!==phId); renderGoalView(p);
+}
+
+// KATEGORI
+function openAddCatModal() {
+  editingCatId=null; document.getElementById('cat-modal-title').textContent='Tambah Kategori';
+  document.getElementById('cat-name').value=''; selCatColor='#A855F7';
+  document.querySelectorAll('#cat-color-picker .color-opt').forEach(x=>x.classList.remove('sel'));
+  document.querySelector('#cat-color-picker .color-opt[data-c="#A855F7"]').classList.add('sel');
+  document.getElementById('m-add-cat').classList.add('open');
+}
+function openEditCatModal(pId,catId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const cat=p.categories.find(x=>x.id===catId); if(!cat) return;
+  activeProjId=pId; editingCatId=catId;
+  document.getElementById('cat-modal-title').textContent='Edit Kategori';
+  document.getElementById('cat-name').value=cat.name; selCatColor=cat.color;
+  document.querySelectorAll('#cat-color-picker .color-opt').forEach(x=>{ x.classList.toggle('sel',x.dataset.c===cat.color); });
+  document.getElementById('m-add-cat').classList.add('open');
+}
+async function saveCat() {
+  const p=proj(); if(!p) return;
+  const name=document.getElementById('cat-name').value.trim(); if(!name) return;
+  if(editingCatId) {
+    await sbUpdate('categories',editingCatId,{name,color:selCatColor});
+    const cat=p.categories.find(x=>x.id===editingCatId); if(cat){cat.name=name;cat.color=selCatColor;}
+  } else {
+    const rows=await sbInsert('categories',{project_id:p.id,name,color:selCatColor});
+    if(rows[0]) p.categories.push({id:rows[0].id,name,color:selCatColor});
+  }
+  closeModal('m-add-cat'); renderCatList(p);
+}
+async function removeCat(pId,catId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  await sbDelete('categories',catId);
+  p.categories=p.categories.filter(x=>x.id!==catId); renderCatList(p);
+}
+
+// TASK
+function openAddTaskModal(presetDate) {
+  editingTaskId=null;
+  const p=proj();
+  document.getElementById('task-modal-title').textContent='Tambah Task';
+  document.getElementById('m-task-proj').textContent='Project: '+(p?p.name:'—');
+  document.getElementById('t-name').value='';
+  document.getElementById('t-date').value=presetDate||todayStr();
+  document.getElementById('t-time').value='';
+  document.getElementById('t-reason-fg').style.display='none';
+  const catSel=document.getElementById('t-cat');
+  catSel.innerHTML=p?p.categories.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''):'';
+  const phSel=document.getElementById('t-linked');
+  phSel.innerHTML='<option value="">— Tidak terhubung —</option>'+(p?p.phases.map(ph=>`<option value="${ph.id}">${ph.name}</option>`).join(''):'');
+  document.getElementById('m-add-task').classList.add('open');
+}
+
+function openEditTask(pId, tId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const t=p.dailyTasks.find(x=>x.id===tId); if(!t) return;
+  activeProjId=pId; editingTaskId=tId;
+  document.getElementById('task-modal-title').textContent='Edit Task';
+  document.getElementById('m-task-proj').textContent='Project: '+p.name;
+  document.getElementById('t-name').value=t.name;
+  document.getElementById('t-date').value=t.date;
+  document.getElementById('t-time').value=t.time;
+  document.getElementById('t-reason-fg').style.display='block';
+  document.getElementById('t-reason').value=t.reason||'';
+  const catSel=document.getElementById('t-cat');
+  catSel.innerHTML=p.categories.map(c=>`<option value="${c.id}" ${c.id===t.cat?'selected':''}>${c.name}</option>`).join('');
+  const phSel=document.getElementById('t-linked');
+  phSel.innerHTML='<option value="">— Tidak terhubung —</option>'+p.phases.map(ph=>`<option value="${ph.id}" ${ph.id===t.linked?'selected':''}>${ph.name}</option>`).join('');
+  document.getElementById('m-add-task').classList.add('open');
+}
+
+async function saveTask() {
+  const p=proj(); if(!p) return;
+  const name=document.getElementById('t-name').value.trim(); if(!name) return;
+  const catVal=document.getElementById('t-cat').value;
+  const phVal=document.getElementById('t-linked').value;
+  const sbData={
+    name,
+    task_date:document.getElementById('t-date').value||todayStr(),
+    category_id:catVal||null,
+    phase_id:phVal||null,
+    estimated_time:document.getElementById('t-time').value||'',
+    reason:document.getElementById('t-reason').value.trim(),
+  };
+  const localData={
+    name, date:sbData.task_date, cat:catVal, linked:phVal,
+    time:sbData.estimated_time, reason:sbData.reason,
+  };
+  if(editingTaskId) {
+    await sbUpdate('daily_tasks',editingTaskId,sbData);
+    const t=p.dailyTasks.find(x=>x.id===editingTaskId);
+    if(t) Object.assign(t,localData);
+  } else {
+    const rows=await sbInsert('daily_tasks',{project_id:p.id,...sbData,done:false});
+    if(rows[0]) p.dailyTasks.push({id:rows[0].id,...localData,done:false});
+  }
+  closeModal('m-add-task');
+  if(activeProjView==='daily') renderDailyView(p);
+  else if(activeProjView==='weekly') renderWeeklyView(p);
+}
+
+async function toggleDT(pId,tId,el) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  const t=p.dailyTasks.find(x=>x.id===tId); if(!t) return;
+  t.done=!t.done;
+  await sbUpdate('daily_tasks',tId,{done:t.done});
+  renderDailyView(p);
+}
+async function removeDT(pId,tId) {
+  const p=projects.find(x=>x.id===pId); if(!p) return;
+  await sbDelete('daily_tasks',tId);
+  p.dailyTasks=p.dailyTasks.filter(x=>x.id!==tId); renderDailyView(p);
+}
+
+init();
+</script>
+</body>
+</html>
